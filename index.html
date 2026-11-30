@@ -224,7 +224,7 @@ select option{color:#0f172a;background:#fff;-webkit-text-fill-color:#0f172a}
 <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn" onclick="$('#yed').close()">Cancel</button><button class="btn pri" id="ye_go" onclick="yeGo()">Close year</button></div></dialog>
 <dialog id="obd" style="width:min(380px,94vw)"><b style="font-size:16px">Opening Balance</b>
 <p id="obn" style="margin:6px 0 10px;font-weight:600"></p><label>Opening balance (₹) &mdash; advance hoy to minus</label>
-<input id="obv" type="number" step="any" style="width:100%"><label style="margin-top:8px;display:block">Opening balance as on (date)</label><input id="obd_d" type="date" style="width:100%"><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn" onclick="$('#obd').close()">Cancel</button><button class="btn pri" onclick="obSave()">Save</button></div></dialog>
+<input id="obv" type="number" step="any" style="width:100%"><label style="margin-top:8px;display:block">Opening balance as on (date)</label><input id="obd_d" type="date" style="width:100%"><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn wr" id="obdel" style="margin-right:auto;color:#dc2626" onclick="partyDel()">🗑 Delete party</button><button class="btn" onclick="$('#obd').close()">Cancel</button><button class="btn pri" onclick="obSave()">Save</button></div></dialog>
 <dialog id="pvd" style="width:min(900px,96vw);height:92vh;padding:12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px"><b id="pv_t">Preview</b><span><button class="pri" onclick="pvDownload()">Download PDF</button> <button class="btn" onclick="pvImage()">Download Image</button> <button class="btn" onclick="pvClose()">Close</button></span></div><iframe id="pv_f" style="width:100%;height:calc(100% - 44px);border:1px solid var(--line);border-radius:8px;background:#fff"></iframe></dialog>
 <dialog id="wad" style="width:min(460px,94vw)"><b style="font-size:16px">Statement details</b>
 <label>Business name (shown on PDF)</label><input id="wa_biz" placeholder="e.g. Cheaperzone">
@@ -355,7 +355,7 @@ function pvDownload(){ if(!pvF) return; const a=document.createElement('a'); a.h
 // ---------- One line per bill (Ledger + Entry List)
 function ledGroup(rows){ const last=new Map(), g=new Map(); rows.forEach((r,i)=>{ if(r.kind==='MAIL'&&r.bill){ last.set(r.bill,i); (g.get(r.bill)||g.set(r.bill,[]).get(r.bill)).push(r); } });
   const out=[]; rows.forEach((r,i)=>{ if(r.kind==='MAIL'&&r.bill){ if(last.get(r.bill)!==i) return; const it=g.get(r.bill);
-    out.push({kind:'BILL',bill:r.bill,id:it[0].id,ids:it.map(x=>x.id),n:it.length,date:it.map(x=>x.date).sort()[0],names:it.map(x=>x.remark),total:it.reduce((a,x)=>a+x.total,0),payment:0,mode:null,pending:r.pending,m:it.every(x=>x.m)?it[0].m:'',note:'',party:r.party}); } else out.push(r); }); return out; }
+    out.push({kind:'BILL',bill:r.bill,id:it[0].id,ids:it.map(x=>x.id),n:it.length,date:it.map(x=>x.date).sort()[0],names:it.map(x=>x.remark),total:it.reduce((a,x)=>a+x.total,0),payment:0,mode:null,pending:it.reduce((m,x)=>((x._i||0)>(m._i||0)?x:m),it[0]).pending,m:it.every(x=>x.m)?it[0].m:'',note:'',party:r.party}); } else out.push(r); }); return out; }
 function listGroup(L){ const first=new Map(), g=new Map(); L.forEach((r,i)=>{ if(r.kind==='MAIL'&&r.bill){ const k=r.party+'\u0001'+r.bill; if(!first.has(k)) first.set(k,i); (g.get(k)||g.set(k,[]).get(k)).push(r); } });
   const out=[]; L.forEach((r,i)=>{ if(r.kind==='MAIL'&&r.bill){ const k=r.party+'\u0001'+r.bill; if(first.get(k)!==i) return; const it=g.get(k);
     out.push({kind:'BILL',bill:r.bill,party:r.party,id:it[0].id,n:it.length,date:it.map(x=>x.date).sort()[0],amt:it.reduce((a,x)=>a+x.amt,0),note:'',c:r.c}); } else out.push(r); }); return out; }
@@ -399,7 +399,7 @@ function ledgerRows(D,mult,name,opening){
   let p=opening; o.forEach(r=>{p+=r.total-r.payment; r.pending=p;}); return o;
 }
 //CALC-END
-const DEFAULT_URL="https://script.google.com/macros/s/AKfycbwZgG_tZoxWyALd66puaMA9bWp0Myo19VlxxO5Hv9YqTnU-TCQA-Sa0uhcwxq3Aw9j0Uw/exec"; // optional: paste your Web App URL here so it is never asked again
+const DEFAULT_URL="https://script.google.com/macros/s/AKfycbxzF23axk53rkd7TjT3Yxzb9Txi6Ljv-WYNgfiVC0ywoWf08UjIHOO0ge3g2azStdjn-w/exec"; // optional: paste your Web App URL here so it is never asked again
 let imgs={}; const IU=n=>imgs[String(n).trim().toUpperCase()]||'';
 const thumb=(n,edit)=>{ const u=IU(n); return u?`<img class="th" loading="lazy" src="${esc(u)}" alt="" onerror="this.style.display='none'">`:(edit?`<span class="th th0" title="Add image" data-n="${esc(n)}" onclick="setImg(this.dataset.n)">+</span>`:''); };
 let API=localStorage.getItem('gs_url')||DEFAULT_URL, KEY=localStorage.getItem('gs_key')||'';
@@ -594,6 +594,12 @@ function drawSummary(){
   $('#sum .wrap').style.setProperty('--h',($('#sum thead th').offsetHeight||38)+'px');
 }
 
+
+function partyDel(){ const n=$('#obd').dataset.n, p=parties.find(x=>x.party_name===n); if(!p) return;
+  const f=Number(p.final_pending||0); if(Math.abs(f)>0.5) return alert('Pending is not zero ('+fmt(f)+'). Clear the hisab first, then delete.');
+  const c=D.mail.filter(r=>r.party===n).length+D.pay.filter(r=>r.party===n).length+D.ext.filter(r=>r.party===n).length;
+  if(!confirm('Delete party "'+n+'" permanently?\n\nIts '+c+' entries will be removed from the Sheet. A copy is kept in the "Deleted Log" sheet.')) return;
+  call('deleteParty',{name:n}).then(()=>{ D.mail=D.mail.filter(r=>r.party!==n); D.pay=D.pay.filter(r=>r.party!==n); D.ext=D.ext.filter(r=>r.party!==n); D.parties=D.parties.filter(x=>String(x.name).trim()!==n); $('#obd').close(); refresh(); drawSummary(); try{ dashDraw(); }catch(e){} say('\u2713 Party deleted: '+n); }).catch(e=>alert('Delete failed: '+e.message)); }
 function obOpen(n){ const p=parties.find(x=>x.party_name===n); if(!p) return; $('#obn').textContent=n; $('#obv').value=p.opening_balance||0; { const dp=D.parties.find(x=>String(x.name).trim()===n); $('#obd_d').value=(dp&&dp.opening_date)?String(dp.opening_date).slice(0,10):''; } $('#obd').dataset.n=n; $('#obd').showModal(); setTimeout(()=>$('#obv').select(),50); }
 async function obSave(){
   const n=$('#obd').dataset.n, v=Number($('#obv').value||0);
@@ -612,7 +618,7 @@ function loadLedger(){
   const lm=[...rows].reverse().find(r=>r.m);
   if(lm){ $('#k3').textContent=fd(lm.date); $('#k4').textContent='Pending at that time: '+fmt(lm.pending)+' · '+(rows.length-1-rows.lastIndexOf(lm))+' entries since'; }
   else { $('#k3').textContent='-'; $('#k4').textContent='No entry marked yet'; }
-  rows.forEach(r=>{ r.cash=r.mode==='CASH'?r.payment:0; r.bank=r.mode==='BANK'?r.payment:0; }); if(lG.k) rows.sort((a,b)=>lG.dir*cmpv(a,b,lG.k));
+  rows.forEach(r=>{ r.cash=r.mode==='CASH'?r.payment:0; r.bank=r.mode==='BANK'?r.payment:0; }); rows.forEach((r,i)=>{ r._i=i; }); if(lG.k) rows.sort((a,b)=>lG.dir*cmpv(a,b,lG.k)||lG.dir*(a._i-b._i));
   rows=ledGroup(rows); $('#lb').innerHTML=rows.map(r=>{
     const pk=r.kind==='BILL'?'MAIL':r.kind, pv=r.kind==='EXTRA'?'':`<button class="btn" style="padding:5px 10px" onclick="pvOpen('${pk}','${pk==='MAIL'?esc(r.bill||('row:'+r.id)):r.id}','${esc(name)}')">Preview</button>`;
     const act=r.kind==='BILL'?`<button class="ic ${r.m?'ok':''}" title="Match mark (whole bill)" onclick="markBill('${esc(r.bill)}','${esc(name)}',${!!r.m})">✓</button><button class="ic" title="Open / edit bill" onclick="billEdit('${esc(r.bill)}','${esc(name)}')">✎</button><button class="ic del" title="Delete whole bill" onclick="delBill('${esc(r.bill)}','${esc(name)}')">×</button> ${pv}`:`<button class="ic ${r.m?'ok':''}" title="Match mark" onclick="mark('${r.kind}','${r.id}',${!!r.m})">✓</button><button class="ic" title="Edit entry" onclick="editRow('${r.kind}','${r.id}')">✎</button><button class="ic" title="Note" data-n="${esc(r.note)}" onclick="editNote('${r.kind}','${r.id}',this)">💬</button><button class="ic del" title="Delete" onclick="del('${r.kind}','${r.id}')">×</button> ${pv}`;
